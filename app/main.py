@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import settings
+from app.database import telemetry_repo
 from app.domain import CollaborativeIn, CollaborativeBatchIn, CollaborativeStatusOut, StopReportIn, StopReportOut
 from app.events import event_broker
 from app.services import (
@@ -337,6 +338,16 @@ async def post_collaborative_telemetry_batch(batch: CollaborativeBatchIn):
 async def get_latest_collaborative():
     """Retorna a posição geográfica colaborativa ativa (ou status inativo se expirada)."""
     return collaborative_buffer.get_consolidated_status()
+
+
+@app.get("/api/v1/telemetry/history-db")
+async def get_telemetry_history_db(limit: int = 50):
+    """Retorna estatísticas e pontos recentes armazenados no banco SQLite de rotas."""
+    return {
+        "stats": telemetry_repo.get_stats(),
+        "last_point": telemetry_repo.get_last_point(),
+        "recent_points": telemetry_repo.get_recent_points(limit=limit),
+    }
 
 
 @app.post("/api/v1/stops/report")

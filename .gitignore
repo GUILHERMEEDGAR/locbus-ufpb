@@ -23,9 +23,12 @@ htmlcov/
 # Documentação interna de auditorias e notas locais de trabalho (conforme diretriz de governança)
 Notas/
 
-# Dados gerados de telemetria (ignora CSVs de log, mantém estrutura via .gitkeep)
+# Dados gerados de telemetria (ignora CSVs de log e SQLite local, mantém estrutura via .gitkeep)
 data/telemetria/*.csv
 !data/telemetria/.gitkeep
+data/*.db
+data/*.db-wal
+data/*.db-shm
 
 # Dependências Node.js
 node_modules/
@@ -51,3 +54,10 @@ Desktop.ini
 
 # Backups locais
 backups/
+
+# Arquivos temporários, workspace de vídeo e artefatos pesados locais
+.~lock.*
+.agents/
+videos/
+*.mp4
+artifacts/v1*

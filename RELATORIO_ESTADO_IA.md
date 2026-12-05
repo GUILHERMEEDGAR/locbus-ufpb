@@ -25,7 +25,39 @@
 
 ---
 
-## 2. 📍 Estado Real do Projeto (25/11/2026 · Atualizado)
+## 2. 📍 Estado Real do Projeto (05/12/2026 · Atualizado)
+
+### 🗄️ Persistência SQLite de Rotas & Motor de Estimativa Sem Sinal (05/12/2026)
+- **Banco de Dados SQLite LGPD-Compliant (`app/database.py`, `data/locbus.db`):**
+  - Tabela `telemetry_points` em modo WAL armazenando exclusivamente telemetria operacional da rota (`recorded_at`, `latitude`, `longitude`, `accuracy`, `speed_kmh`, `heading`, `sentido`, `route_progress_km`, `hour_bucket`, `weekday`, `source`, `wifi_ssid`, `wifi_rssi`), sem nenhum dado pessoal.
+  - Configurável via `LOCBUS_DB_PATH` em `app/config.py` e ignorado no `.gitignore` (`data/*.db*`).
+- **Motor de Estimativa em 3 Níveis (`app/services.py` → `estimar_status_sem_sinal`):**
+  - **Nível 1 (Dead Reckoning com Histórico):** Sem sinal ao vivo na RAM, projeta a posição e ETA ao longo do traçado a partir do último ponto persistido (janela de até 30 min) usando a velocidade média histórica daquela faixa horária e sentido.
+  - **Nível 2 (Grade Horária + Velocidade Histórica):** Sem sinal recente, cruza a grade oficial de saídas com a velocidade média aprendida no banco para estimar o trecho atual do circular.
+  - **Nível 3 (Tabela Padrão):** Fallback seguro fora da janela de viagens.
+- **API & Frontend (`app/main.py`, `app/domain.py`, `app/static/js/crowdsource.js`):**
+  - Campo `estimativa` adicionado em `StatusLocBUS` e novo endpoint `GET /api/v1/telemetry/history-db`.
+  - Marcador no mapa Leaflet e badge (`Estimado (Histórico)` / `Estimado (Grade)`) atualizados em tempo real mesmo sem sinal ao vivo.
+- **Testes Automatizados (`tests/test_database_estimation.py`):** **40/40 testes aprovados no Pytest** (100%).
+
+### 📦 Build e Distribuição dos APKs Nativos Android v1.8.0 (05/12/2026)
+- **Versionamento Sincronizado (`android/app/build.gradle`):** `versionCode 10`, `versionName "1.8.0"`.
+- **Compilação Release (`passenger` + `tracker`):** Recompilados via Gradle incorporando o Store-and-Forward offline nativo (`offline_queue` em `SharedPreferences`, até 400 pontos com descarga automática via `/api/v1/telemetry/collaborative/batch`) e envio de telemetria Wi-Fi em segundo plano de `LocationService.java`.
+- **Binários Disponibilizados (Raiz + `app/static/downloads/`):**
+  - Passageiro: `LocBUS-v1.8.0.apk` e alias `LocBUS.apk`
+  - Tracker Ônibus: `LocBUS-Tracker-v1.8.0.apk` e alias `LocBUS-Tracker.apk`
+- **Interface Web Atualizada:** Links e rótulos de download atualizados para `v1.8.0` em `app/Templates/index.html` e `app/Templates/tracker.html`.
+
+### 🏁 Consolidação Marco 9, Marco 10 e VA3 (02/12/2026)
+- **Artigo Científico IEEE Atualizado e Compilado:** [`artigo_ieee_la/artigo_locbus_ieee_la.tex`](file:///e:/prof3/artigo_ieee_la/artigo_locbus_ieee_la.tex) e [`artigo_ieee_la/artigo_locbus_ieee_la.pdf`](file:///e:/prof3/artigo_ieee_la/artigo_locbus_ieee_la.pdf) atualizados (removidas referências a BLE/ESP32, atualizados para 36/36 testes Pytest e incluída subseção de avaliação pós-FEE com análise dos feedbacks de Bot no WhatsApp e LoRa).
+- **Registro de Feedback e Melhorias (Marco 9):** Criado em [`REGISTRO_FEEDBACK_MELHORIAS_FEE_2026.md`](file:///e:/prof3/REGISTRO_FEEDBACK_MELHORIAS_FEE_2026.md).
+- **Suíte de Testes Validada:** **36/36 testes aprovados (100%)** via `.venv\Scripts\pytest.exe` em 1,86 s.
+
+### 🎬 Estrutura de Criação de Vídeos & Pitch 9:16 (02/12/2026)
+- Criada a pasta [`videos/`](file:///e:/prof3/videos/) com o repositório `iart-ai/explainer-video-skills` clonado em [`videos/explainer-video-skills/`](file:///e:/prof3/videos/explainer-video-skills/) e documentação em [`videos/README.md`](file:///e:/prof3/videos/README.md).
+- Skills (`explainer-video`, `diagram-animation`, `isometric-animation`, `whiteboard-animation`, `wrapped-video`) instaladas em [`.agents/skills/`](file:///e:/prof3/.agents/skills/) para uso direto pelo agente.
+- Roteiro no estilo *Narração Viva* salvo em [`videos/roteiro_pitch_locbus_reels.md`](file:///e:/prof3/videos/roteiro_pitch_locbus_reels.md) e [`videos/locbus_elevenlabs.txt`](file:///e:/prof3/videos/locbus_elevenlabs.txt).
+- Projeto Remotion criado em [`videos/locbus-pitch/`](file:///e:/prof3/videos/locbus-pitch/) e vídeo vertical 9:16 renderizado em [`videos/locbus-pitch/out/LocBUS_Pitch_Reels_9x16.mp4`](file:///e:/prof3/videos/locbus-pitch/out/LocBUS_Pitch_Reels_9x16.mp4) (1080×1920, 30 fps, ~3m58s, com narração, imagens reais do PoC e legendas sincronizadas).
 
 ### 🛡️ Backup & Saneamento Completo Pós-Auditoria (25/11/2026)
 - **Backup Criado:**
@@ -47,6 +79,21 @@
   - Arquivos temporários da raiz e `scripts/` removidos; **36/36 testes aprovados no Pytest** (100%).
 
 ---
+
+### 🎓 Pôster Digital para FEE 2026 — Versão Visual Aprimorada (Mais Figuras, Menos Texto)
+- **Redução de Texto & Foco Visual:**
+  - **Seção 1 (Introdução):** Parágrafo enxugado para 2 linhas + nova **Figura 1** (`poster_fig1_comparativo.png`), comparativo gráfico com barras de custo (AVL Comercial R$ 80–150/mês vs. LocBUS R$ 0,00/mês).
+  - **Seção 2 (Objetivos e Motivação):** Objetivo resumido em 2 linhas + **Figura 2** ampliada com os 2 cards de relatos anonimizados (`print_dor_whatsapp_1.png` e `print_dor_whatsapp_2.png`).
+  - **Seção 3 (Materiais e Métodos):** Caixas textuais substituídas pela **Figura 3** (`poster_fig3_arquitetura.png`), diagrama visual em 4 camadas com ícones SVG, badges e fluxo de protocolos.
+  - **Seção 4 (Resultados e Discussão):** Faixa de KPIs atualizada (`36/36 Testes Pytest`), Tabela 1 compactada, **Figura 4** com as 4 interfaces ampliadas e card de texto longo substituído pela **Figura 5** (`poster_fig5_cobertura_rota.png`), diagrama de cobertura híbrida na rota Campus I ↔ Via Expressa ↔ CI Mangabeira.
+  - **Seções 5 e 6 (Conclusão e Agradecimentos):** Textos enxugados para 2 linhas diretas cada.
+  - **Tipografia Corrigida:** Fonte padronizada para `Segoe UI` (instalada no sistema), eliminando falhas de espaçamento em caracteres acentuados na exportação PDF/PNG via LibreOffice.
+- **Scripts e Arquivos Atualizados:**
+  - Gerador de figuras visuais: [`scripts/gerar_figuras_poster.py`](file:///e:/prof3/scripts/gerar_figuras_poster.py)
+  - Gerador do pôster: [`scripts/gerar_poster_fee.py`](file:///e:/prof3/scripts/gerar_poster_fee.py)
+  - PPTX editável: [`Poster_LocBUS_FEE_2026.pptx`](file:///e:/prof3/Poster_LocBUS_FEE_2026.pptx)
+  - PDF vetorial para envio/impressão: [`Poster_LocBUS_FEE_2026.pdf`](file:///e:/prof3/Poster_LocBUS_FEE_2026.pdf)
+  - Imagem PNG de alta definição: [`Poster_LocBUS_FEE_2026.png`](file:///e:/prof3/Poster_LocBUS_FEE_2026.png)
 
 ### 🎓 Pôster Digital para FEE 2026 — Revisão Acadêmica Rigorosa Concluída (Padrão Ouro)
 - **1. Privacidade e Conformidade LGPD (Seção 2):**

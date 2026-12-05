@@ -19,6 +19,7 @@ class StatusLocBUS(BaseModel):
     proxima_parada: Optional[str] = "Reitoria / Praça da Alegria"
     progresso_percentual: Optional[int] = 0
     etas_por_parada: Optional[list[dict]] = None
+    estimativa: Optional[dict] = None
 
 
 class CollaborativeIn(BaseModel):

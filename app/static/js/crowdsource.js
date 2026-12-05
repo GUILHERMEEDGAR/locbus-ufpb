@@ -433,7 +433,13 @@ function applyStatusToUI(status) {
       trackingModeBadge.textContent = 'Colaborativo (GPS)';
       trackingModeBadge.classList.add('mode-collab');
     } else {
-      trackingModeBadge.textContent = 'Estimado';
+      if (status.estimativa && status.estimativa.metodo === 'dead_reckoning_historico') {
+        trackingModeBadge.textContent = 'Estimado (Histórico)';
+      } else if (status.estimativa && status.estimativa.metodo === 'grade_horaria_historica') {
+        trackingModeBadge.textContent = 'Estimado (Grade)';
+      } else {
+        trackingModeBadge.textContent = 'Estimado';
+      }
       trackingModeBadge.classList.add('mode-estimated');
     }
   }
@@ -476,6 +482,11 @@ function applyStatusToUI(status) {
       updateBusMarker(c.latitude, c.longitude, c.accuracy, true);
     }
     console.log(`[LocBUS Realtime] Ônibus ativo em: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (há ${c.age_seconds || 0}s)`);
+  } else if (status.estimativa && status.estimativa.latitude != null && status.estimativa.longitude != null) {
+    const e = status.estimativa;
+    if (typeof updateBusMarker === 'function') {
+      updateBusMarker(e.latitude, e.longitude, 180, false);
+    }
   }
 }
 

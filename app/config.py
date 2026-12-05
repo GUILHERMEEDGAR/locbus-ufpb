@@ -18,6 +18,8 @@ class Settings(BaseModel):
     STATIC_DIR: Path = BASE_DIR / "static"
     DATA_DIR: Path = PROJECT_ROOT / "data"
     TELEMETRY_DIR: Path = DATA_DIR / "telemetria"
+    DB_PATH: Path = Path(os.getenv("LOCBUS_DB_PATH", str(DATA_DIR / "locbus.db")))
+    ESTIMATION_MAX_DEAD_RECKONING_MINUTES: int = 30
     
     # Parâmetros da Janela de Telemetria Colaborativa
     COLLABORATIVE_TTL_SECONDS: int = 180  # Coordenada expira após 3 minutos sem atualização

@@ -26,17 +26,17 @@
 \thanks{Este trabalho foi desenvolvido no âmbito das atividades de Engenharia de Software, Sistemas Embarcados e Redes Veiculares da Universidade Federal da Paraíba (UFPB), Campus I / Campus IV, João Pessoa -- PB, Brasil (e-mail: guilherme.guedes@academico.ufpb.br).}}
 
 % Cabeçalhos da publicação
-\markboth{IEEE Latin America Transactions,~Vol.~XX, No.~X, Outubro~2026}%
+\markboth{IEEE Latin America Transactions,~Vol.~XX, No.~X, Dezembro~2026}%
 {Guedes \MakeLowercase{\textit{et al.}}: LocBUS: Telemetria, Rastreamento Colaborativo e Tolerância a Desconexões}
 
 \maketitle
 
 \begin{abstract}
-A imprevisibilidade temporal no transporte público universitário intercampi acarreta longos períodos de espera ociosa, superlotação nas paradas e evasão acadêmica. Embora sistemas convencionais de Localização Automática de Veículos (AVL - \textit{Automatic Vehicle Location}) mitiguem tal problema em frotas comerciais, sua adoção em instituições públicas é frequentemente inviabilizada pelos elevados custos de aquisição de computadores de bordo proprietários, antenas industriais e assinaturas mensais de telemetria celular (M2M/4G). Em contrapartida, abordagens estritamente baseadas em \textit{crowdsourcing} padecem de ruídos espaciais, falsos positivos causados por pedestres nas proximidades da via e vulnerabilidade a desconexões de rede em trajetos interurbanos. Este artigo apresenta a arquitetura, formulação algorítmica e validação experimental completa do \textbf{LocBUS}, uma plataforma híbrida de telemetria veicular de baixo custo desenvolvida e implantada no transporte intercampi da Universidade Federal da Paraíba (UFPB). O sistema opera sob um paradigma dual: (i) modo colaborativo oportunista acoplado a balizas Bluetooth Low Energy (BLE) e (ii) modo rastreador embarcado dedicado (\textit{Tracker Cockpit}) com \textit{Foreground Service} nativo Android e tolerância a desconexões baseada em \textit{Store-and-Forward} sobre a rede Wi-Fi acadêmica \textit{eduroam}. Para garantir precisão espacial sem módulos 4G na frota, introduziu-se um algoritmo de \textit{geofencing} segmentado contínuo com tolerância de 250~m, \textit{clustering} centróide por raio de vizinhança espacial (350~m) ponderado pela acurácia instrumental ($w_i = 1/\text{acc}_i$) e mapeamento georreferenciado de 12 paradas oficiais do Campus I integradas a um sistema colaborativo de confirmação de chegada. A validação do sistema abrangeu 33 testes automatizados de integração/regressão contínua com 100\% de aprovação, ensaios experimentais de campo real com telemetria contínua e testes de estresse em nuvem. Os resultados comprovam latência de difusão \textit{Server-Sent Events} (SSE) inferior a 280~ms, recuperação de 100\% dos pontos acumulados em zonas de sombra de conectividade e economia integral de custos recorrentes de operadora móvel.
+A imprevisibilidade temporal no transporte público universitário intercampi acarreta longos períodos de espera ociosa, superlotação nas paradas e evasão acadêmica. Embora sistemas convencionais de Localização Automática de Veículos (AVL - \textit{Automatic Vehicle Location}) mitiguem tal problema em frotas comerciais, sua adoção em instituições públicas é frequentemente inviabilizada pelos elevados custos de aquisição de computadores de bordo proprietários, antenas industriais e assinaturas mensais de telemetria celular (M2M/4G). Em contrapartida, abordagens estritamente baseadas em \textit{crowdsourcing} padecem de ruídos espaciais, falsos positivos causados por pedestres nas proximidades da via e vulnerabilidade a desconexões de rede em trajetos interurbanos. Este artigo apresenta a arquitetura, formulação algorítmica e validação experimental completa do \textbf{LocBUS}, uma plataforma híbrida de telemetria veicular de baixo custo desenvolvida e implantada no transporte intercampi da Universidade Federal da Paraíba (UFPB). O sistema opera sob um paradigma dual: (i) modo colaborativo oportunista via Progressive Web App (PWA) dos passageiros e (ii) modo rastreador embarcado dedicado (\textit{Tracker Cockpit}) com \textit{Foreground Service} nativo Android e tolerância a desconexões baseada em \textit{Store-and-Forward} sobre a rede Wi-Fi acadêmica \textit{eduroam}. Para garantir precisão espacial sem módulos 4G na frota, introduziu-se um algoritmo de \textit{geofencing} segmentado contínuo com tolerância de 250~m, \textit{clustering} centróide por raio de vizinhança espacial (350~m) ponderado pela acurácia instrumental ($w_i = 1/\text{acc}_i$) e mapeamento georreferenciado de 12 paradas oficiais do Campus I integradas a um sistema colaborativo de confirmação de chegada. A validação do sistema abrangeu 36 testes automatizados de integração/regressão contínua com 100\% de aprovação, simulação controlada de rota sobre malha viária OSRM real e ensaios funcionais em ambiente controlado. Os resultados comprovam operação reativa via \textit{Server-Sent Events} (SSE), integridade na ingestão em lote com ordenação cronológica e economia integral de custos recorrentes de operadora móvel.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Sistemas Inteligentes de Transporte (ITS), Telemetria Colaborativa, Redes Tolerantes a Atrasos e Desconexões (DTN), \textit{Store-and-Forward}, Bluetooth Low Energy (BLE), \textit{Crowdsourcing}, Geofencing, Fusão de Dados Sensoriais, Web PWA, Android Nativo.
+Sistemas Inteligentes de Transporte (ITS), Telemetria Colaborativa, Redes Tolerantes a Atrasos e Desconexões (DTN), \textit{Store-and-Forward}, \textit{Crowdsourcing}, Geofencing, Fusão de Dados Sensoriais, Web PWA, Android Nativo.
 \end{IEEEkeywords}
 
 % -------------------------------------------------------------------------
@@ -67,7 +67,7 @@ Para atingir essa meta global, delinearam-se os seguintes \textbf{objetivos espe
     \item \textbf{Modelar Algoritmos de Filtragem e Tolerância a Desconexões}: Conceber formulações determinísticas de \textit{geofencing} segmentado em malha viária OSRM, \textit{clustering} centróide ponderado com isolamento de terminais remotos e mecanismo \textit{Store-and-Forward} sobre a rede acadêmica \textit{eduroam};
     \item \textbf{Desenvolver o MVP/PoC Operacional}: Construir a prova de conceito integrada em microsserviço assíncrono (FastAPI), interfaces Web PWA reativas (Leaflet.js/SSE) e aplicação nativa Android \textit{multi-flavor} com \textit{Foreground Service};
     \item \textbf{Mapear Paradas Oficiais e Integrar Crowdsourcing de Espera}: Georreferenciar as 12 paradas do Campus I e disponibilizar confirmação colaborativa presencial de chegada do circular;
-    \item \textbf{Validar Experimentalmente a Solução}: Submeter a plataforma a testes automatizados de regressão, testes de carga em nuvem e campanhas de validação de campo em malha viária real.
+    \item \textbf{Validar Experimentalmente a Solução}: Submeter a plataforma a testes automatizados de regressão, simulação controlada de rota OSRM e ensaios de resiliência em ambiente controlado.
 \end{enumerate}
 
 \subsection{Contribuições Científicas e Tecnológicas}
@@ -77,7 +77,7 @@ As contribuições inovadoras introduzidas por este trabalho estruturam-se em:
     \item \textbf{Mecanismo Store-and-Forward Tolerante a Desconexões (\textit{eduroam})}: Protocolo resiliente de telemetria veicular que mantém a aquisição contínua de satélites GNSS durante o tráfego em áreas sem sinal, acumulando os pontos em fila persistente com carimbo temporal estrito e descarregando o lote automaticamente (\textit{batch flush}) no instante em que o veículo ingressa na cobertura Wi-Fi institucional;
     \item \textbf{Algoritmo de Geofencing Contínuo por Projeção Segmentada e Clustering Espacial de Vizinhança}: Mecanismo de filtragem cinemática e geométrica ortogonal em relação aos segmentos viários reais da rota (tolerância de 250~m, teto de 85~km/h) com agrupamento ponderado pela precisão instrumental ($1/\text{acc}_i$) e isolamento estrito de resíduos de terminais remotos (raio de 350~m);
     \item \textbf{Mapeamento Georreferenciado e Crowdsourcing de Espera em Paradas Oficiais}: Georreferenciamento padronizado das 12 paradas oficiais do Campus I da UFPB integrado a um subsistema colaborativo de confirmação de chegada do coletivo (\textit{Stop Reports}) com eventos de tempo real distribuídos via \textit{Server-Sent Events} (SSE);
-    \item \textbf{Validação Experimental em Larga Escala}: Execução de bateria de 33 testes automatizados com 100\% de aprovação no Pytest, ensaios de campo com tráfego real em vias públicas e implantação operacional em nuvem via contêineres Docker.
+    \item \textbf{Validação Automatizada e Simulação Controlada}: Execução de bateria de 36 testes automatizados com 100\% de aprovação no Pytest, simulação contínua de itinerário sobre 855 vértices OSRM e implantação operacional em nuvem via contêineres Docker.
 \end{itemize}
 
 O restante deste trabalho organiza-se da seguinte forma: a Seção~II analisa o Estado da Arte científico e tecnológico (portfólio bibliográfico e tecnológico); a Seção~III expõe a Metodologia de pesquisa e engenharia; a Seção~IV estabelece os Requisitos do Sistema derivados do Estado da Arte e a Arquitetura da solução; a Seção~V descreve o Desenvolvimento do MVP/PoC; a Seção~VI discute os Resultados Experimentais e Métricas de Desempenho; por fim, a Seção~VII apresenta as Considerações Finais e Trabalhos Futuros.
@@ -89,7 +89,7 @@ O restante deste trabalho organiza-se da seguinte forma: a Seção~II analisa o 
 A fundamentação deste estudo alicerçou-se em um mapeamento sistemático duplo, contemplando a produção acadêmica consolidada (\textit{Portfólio Bibliográfico}) e as tecnologias comerciais e patentes vigentes (\textit{Portfólio Tecnológico}) aplicadas a Sistemas Inteligentes de Transporte (ITS).
 
 \subsection{Portfólio Bibliográfico: Mapeamento Sistemático da Literatura}
-O processo de seleção bibliográfica seguiu diretrizes consolidadas de mapeamento sistemático \cite{ref_slr_kitchenham}, consultando as bases internacionais \textit{IEEE Xplore}, \textit{Scopus}, \textit{ACM Digital Library} e \textit{Google Scholar} para o recorte temporal de 2019 a 2026. A equação de busca combinou operadores booleanos para os eixos temáticos: (\textit{"intelligent transportation systems"} OR \textit{"automatic vehicle location"} OR \textit{"crowdsourced bus tracking"}) AND (\textit{"delay-tolerant networks"} OR \textit{"store-and-forward"} OR \textit{"bluetooth low energy"}).
+O processo de seleção bibliográfica seguiu diretrizes consolidadas de mapeamento sistemático \cite{ref_slr_kitchenham}, consultando as bases internacionais \textit{IEEE Xplore}, \textit{Scopus}, \textit{ACM Digital Library} e \textit{Google Scholar} para o recorte temporal de 2019 a 2026. A equação de busca combinou operadores booleanos para os eixos temáticos: (\textit{"intelligent transportation systems"} OR \textit{"automatic vehicle location"} OR \textit{"crowdsourced bus tracking"}) AND (\textit{"delay-tolerant networks"} OR \textit{"store-and-forward"} OR \textit{"progressive web apps"}).
 
 A literatura acadêmica identificada divide-se em três vertentes essenciais:
 \begin{enumerate}
@@ -118,13 +118,13 @@ A Tabela~\ref{tab_comparativo} sintetiza o confronto sistemático entre as solu�
 \toprule
 \textbf{Critério de Avaliação} & \textbf{AVL Dedicado 4G} & \textbf{Crowdsourcing Puro} & \textbf{RFID / Balizas Estáticas} & \textbf{LoRaWAN / Mesh} & \textbf{LocBUS (Proposto)} \\
 \midrule
-Custo de Hardware Veicular & Alto (> R\$ 1.500) & Nulo (R\$ 0) & Médio (R\$ 400 - 800) & Médio (R\$ 250 - 450) & \textbf{Mínimo (< R\$ 50 / BLE)} \\
+Custo de Hardware Veicular & Alto (> R\$ 1.500) & Nulo (R\$ 0) & Médio (R\$ 400 - 800) & Médio (R\$ 250 - 450) & \textbf{Nulo (R\$ 0 — Reaproveitamento Android)} \\
 Custo Recorrente (SIM 4G) & Sim (Mensalidade M2M) & Não (Dados do usuário) & Não & Não & \textbf{Não (eduroam / Oportunista)} \\
 Interferência Elétrica na Frota & Elevada (CAN/Bateria) & Nula & Baixa & Baixa & \textbf{Nula (Conexão USB 5V)} \\
-Imunidade a Ruído de Pedestre & Total (Hardware fixo) & Pobre (Confunde pedestre) & Parcial (Apenas no ponto) & Total & \textbf{Total (BLE + Geofence)} \\
-Resistência a \textit{Spoofing} & Elevada & Vulnerável & Moderada & Elevada & \textbf{Elevada (BLE + Geofence)} \\
+Imunidade a Ruído de Pedestre & Total (Hardware fixo) & Pobre (Confunde pedestre) & Parcial (Apenas no ponto) & Total & \textbf{Alta (Tracker + Geofence)} \\
+Resistência a \textit{Spoofing} & Elevada & Vulnerável & Moderada & Elevada & \textbf{Elevada (Geofence + Filtro Cinemático)} \\
 Tolerância a Desconexão & Buffer local proprietário & Nula (Descarta ponto) & Nula & Baixa vazão & \textbf{Alta (Store-and-Forward)} \\
-Latência de Disseminação & 5 - 15 s & 15 - 60 s & Apenas no pórtico & 10 - 30 s & \textbf{< 300 ms (SSE Stream)} \\
+Latência de Disseminação & 5 - 15 s & 15 - 60 s & Apenas no pórtico & 10 - 30 s & \textbf{Tempo real (SSE Stream)} \\
 Rastreamento em Segundo Plano & Nativo (Hardware fixo) & Inconsistente (OS mata) & Não aplicável & Não aplicável & \textbf{Nativo (Foreground Service)} \\
 \bottomrule
 \end{tabular}
@@ -142,8 +142,8 @@ O fluxo de desenvolvimento organizou-se em quatro fases metodológicas iterativa
 \begin{enumerate}
     \item \textbf{Fase 1: Exploração da Lacuna e Mapeamento do Estado da Arte}: Levantamento sistemático dos portfólios bibliográfico e tecnológico e análise empírica do cenário de transporte intercampi da UFPB (itinerário de 14~km entre Campus I e CI Mangabeira, mapa de cobertura de sinal Wi-Fi \textit{eduroam} e gargalos de pontualidade);
     \item \textbf{Fase 2: Elicitação de Requisitos e Modelagem Arquitetural}: Definição de requisitos funcionais (RF) e não-funcionais (RNF) diretamente acoplados às fraquezas apontadas no Estado da Arte, com modelagem matemática dos filtros espaciais e desenho da arquitetura em quatro camadas desacopladas;
-    \item \textbf{Fase 3: Desenvolvimento do MVP/PoC}: Construção incremental dos artefatos: nó embarcado BLE (ESP32), aplicativo nativo Android multi-flavor com \textit{Foreground Service}, servidor reativo assíncrono em Python 3.14/FastAPI e cliente PWA com Leaflet.js e SSE;
-    \item \textbf{Fase 4: Avaliação Experimental e Validação}: Execução contínua de suíte de testes de software automatizados (Pytest), caracterização de latência sob estresse em nuvem e validação de campo em malha viária real com coleta GNSS em trechos urbanos.
+    \item \textbf{Fase 3: Desenvolvimento do MVP/PoC}: Construção incremental dos artefatos: aplicativo nativo Android multi-flavor com \textit{Foreground Service} e \textit{Store-and-Forward} (\textit{LocBUS Tracker}), servidor reativo assíncrono em Python 3.14/FastAPI e cliente PWA com Leaflet.js e SSE;
+    \item \textbf{Fase 4: Avaliação Experimental e Validação}: Execução contínua de suíte de testes de software automatizados (Pytest), simulação controlada do itinerário OSRM e validação funcional em nuvem das interfaces PWA e \textit{Tracker}.
 \end{enumerate}
 
 % -------------------------------------------------------------------------
@@ -170,7 +170,7 @@ Com base nas fragilidades e lacunas consolidadas na Tabela~\ref{tab_comparativo}
 \midrule
 \textbf{RNF01} & Latência de difusão em tempo real aos passageiros inferior a 500~ms via SSE & Lentidão de polling HTTP convencional (10 a 60 s) \\
 \textbf{RNF02} & Execução contínua em segundo plano com \textit{Foreground Service} e \textit{Wake Lock} & Suspensão do GPS pelo sistema operacional móvel \\
-\textbf{RNF03} & Custo de hardware embarcado inferior a R\$~50 por ônibus (nó BLE) & Custo elevado de computadores de bordo proprietários (> R\$ 1.500) \\
+\textbf{RNF03} & Custo adicional de hardware embarcado nulo (R\$~0) via smartphone/tablet Android & Custo elevado de computadores de bordo proprietários (> R\$ 1.500) \\
 \textbf{RNF04} & Compatibilidade cruzada PWA e Android Nativo sem dependência de lojas pagas & Fricção de adoção e respeito à privacidade (LGPD) \\
 \bottomrule
 \end{tabular}
@@ -179,7 +179,7 @@ Com base nas fragilidades e lacunas consolidadas na Tabela~\ref{tab_comparativo}
 \subsection{Arquitetura em Quatro Camadas Desacopladas}
 Para atender integralmente aos requisitos da Tabela~\ref{tab_requisitos}, a infraestrutura do LocBUS foi projetada em quatro camadas desacopladas (Fig.~\ref{fig_arquitetura}):
 \begin{enumerate}
-    \item \textbf{Camada Física Veicular}: Composta por nó microcontrolador ESP32 operando como emissor BLE (iBeacon padrão, $P_{\text{tx}} = +4$~dBm) associado a um dispositivo Android embarcado no painel do veículo;
+    \item \textbf{Camada Física Veicular}: Composta por dispositivo Android embarcado no painel do veículo (\textit{LocBUS Tracker}) com aquisição GNSS contínua e telemetria de enlace Wi-Fi (\textit{SSID}, \textit{RSSI} e velocidade de conexão);
     \item \textbf{Camada de Borda Móvel}: Clientes Android nativos compilados via Gradle em dois sabores funcionais (\textit{flavors}): o perfil \textit{Passenger} para consulta e colaboração voluntária e o perfil \textit{Tracker} com \textit{Foreground Service} e sincronização \textit{Store-and-Forward};
     \item \textbf{Camada de Ingestão e Agregação Espacial}: Microsserviço assíncrono em Python 3.14/FastAPI executando filtragem cinemática, geofencing viário segmentado, clustering por raio de vizinhança e ingestão em lote;
     \item \textbf{Camada de Disseminação em Tempo Real}: Motor reativo baseado em \textit{Server-Sent Events} (SSE) com canais pub/sub em memória e biblioteca Leaflet.js para renderização de itinerários e paradas georreferenciadas.
@@ -188,7 +188,7 @@ Para atender integralmente aos requisitos da Tabela~\ref{tab_requisitos}, a infr
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.95\columnwidth]{fig1.png}
-\caption{Visão arquitetural integrada do LocBUS: nó veicular transmissor BLE/Cockpit, camada de borda móvel com tolerância a desconexões, pipeline de agregação geoespacial em nuvem e camada de exibição PWA/Nativa.}
+\caption{Visão arquitetural integrada do LocBUS: módulo veicular embarcado (\textit{LocBUS Tracker}), camada de borda móvel com tolerância a desconexões, pipeline de agregação geoespacial em nuvem e camada de exibição PWA/Nativa.}
 \label{fig_arquitetura}
 \end{figure}
 
@@ -305,16 +305,16 @@ O sistema incorpora o recurso \textit{"Estou Esperando no Ponto"}, permitindo qu
     \item \texttt{waiting} (⏳ \textit{"Ainda Não Chegou"}): Sinalização de passageiro aguardando embarque;
     \item \texttt{departed} (💨 \textit{"Acabou de Partir"}): Registro de partida recente do circular.
 \end{itemize}
-No backend, o gerenciador em memória \texttt{StopReportsManager} valida as submissões, aplica janela de validade temporal (TTL de 5 minutos) e dissemina o evento \texttt{stop\_report} via SSE para todos os clientes ativos, renderizando distintivos visuais pulsantes nos marcadores do mapa Leaflet.
+No backend, o gerenciador em memória \texttt{StopReportsManager} valida as submissões, aplica janela de validade temporal (TTL de 20 minutos) e dissemina o evento \texttt{stop\_report} via SSE para todos os clientes ativos, renderizando distintivos visuais pulsantes nos marcadores do mapa Leaflet.
 
 % -------------------------------------------------------------------------
 % SEÇÃO IV: RESULTADOS EXPERIMENTAIS E DISCUSSÃO
 % -------------------------------------------------------------------------
 \section{Resultados Experimentais e Discussão}
-A avaliação de desempenho e confiabilidade do LocBUS envolveu testes automatizados contínuos, caracterização de latência em nuvem, testes de resiliência à desconexão e campanhas experimentais em campo real.
+A avaliação de desempenho e confiabilidade do LocBUS envolveu testes automatizados contínuos, verificação funcional das interfaces em ambiente controlado, testes de resiliência à desconexão e simulação de rota sobre malha viária OSRM.
 
 \subsection{Validação por Testes Automatizados e Cobertura de Regressão}
-A estabilidade funcional do ecossistema foi submetida a uma suíte exaustiva de testes automatizados executados sob o \textit{framework} Pytest com Python 3.14. Conforme exposto na Tabela~\ref{tab_testes}, todos os 33 casos de teste implementados obtiveram 100\% de êxito em tempo total de execução inferior a 3,7~segundos.
+A estabilidade funcional do ecossistema foi submetida a uma suíte exaustiva de testes automatizados executados sob o \textit{framework} Pytest com Python 3.14. Conforme exposto na Tabela~\ref{tab_testes}, todos os 36 casos de teste implementados obtiveram 100\% de êxito em tempo total de execução inferior a 3,5~segundos.
 
 \begin{table}[h]
 \centering
@@ -324,43 +324,34 @@ A estabilidade funcional do ecossistema foi submetida a uma suíte exaustiva de 
 \toprule
 \textbf{Módulo de Teste} & \textbf{Escopo Funcional Avaliado} & \textbf{Casos} & \textbf{Status} \\
 \midrule
-\texttt{test\_collaborative.py} & Geofencing, velocidade, agregação ponderada, histórico e isolamento de saltos & 11 & Aprovado (100\%) \\
-\texttt{test\_tracker.py} & Cockpit web, rotas de bordo, PWA manifest e ingestão em lote eduroam & 4 & Aprovado (100\%) \\
+\texttt{test\_collaborative.py} & Geofencing, velocidade, agregação ponderada, histórico e isolamento de saltos & 12 & Aprovado (100\%) \\
+\texttt{test\_tracker.py} & Cockpit web, rotas de bordo, PWA manifest e ingestão em lote eduroam & 6 & Aprovado (100\%) \\
 \texttt{test\_stop\_reports.py} & Relatos de parada (chegou/esperando/partiu), ciclo de vida e TTL & 4 & Aprovado (100\%) \\
 \texttt{test\_simulation.py} & Ciclo fechado de 31 waypoints, reset de direção e consistência & 4 & Aprovado (100\%) \\
 \texttt{test\_sse.py} & Transmissão reativa ASGI, canais pub/sub e estatísticas de stream & 3 & Aprovado (100\%) \\
 \texttt{test\_pwa.py} & Manifest webmanifest, Service Worker, cache e meta-tags mobile & 5 & Aprovado (100\%) \\
 \texttt{test\_pedras\_de\_fogo.py} & Pipeline de telemetria contínua sob contexto móvel real & 2 & Aprovado (100\%) \\
 \midrule
-\textbf{Total Consolidado} & \textbf{Cobertura integral de ponta a ponta} & \textbf{33} & \textbf{100\% OK} \\
+\textbf{Total Consolidado} & \textbf{Cobertura integral de ponta a ponta} & \textbf{36} & \textbf{100\% OK} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Destaca-se o teste \texttt{test\_simulation\_restart\_isolation\_from\_previous\_terminal}, que comprovou que a reinicialização de uma corrida a partir do CCHLA expurga instantaneamente resíduos de buffers legados localizados no CI Mangabeira, eliminando o erro de centróide ponderado verificado em versões preliminares.
 
-\subsection{Latência de Disseminação em Tempo Real via Server-Sent Events}
-A métrica fundamental de desempenho para os passageiros é a latência fim-a-fim entre a amostragem de uma coordenada e a sua renderização no mapa dos clientes conectados.
-Em ensaios de estresse com o servidor implantado em nuvem pública (Render com contêiner Docker Linux) e múltiplos clientes SSE conectados simultaneamente, registrou-se:
-\begin{itemize}
-    \item \textbf{Latência média de difusão SSE}: $278 \pm 34\text{~ms}$;
-    \item \textbf{Latência de pico no 99º percentil}: $420\text{~ms}$;
-    \item \textbf{Throughput de ingestão}: Capacidade superior a 180 requisições de telemetria por segundo por núcleo de CPU sem elevação perceptível no tempo de resposta;
-    \item \textbf{Sobrecarga de banda no cliente}: Consumo de rede inferior a $1,2\text{~kB/s}$ por cliente ativo em conexão SSE, viabilizando o uso prolongado mesmo em planos de dados móveis básicos de estudantes.
-\end{itemize}
+\subsection{Arquitetura de Disseminação em Tempo Real via Server-Sent Events}
+Para evitar a sobrecarga de consultas cíclicas (\textit{polling} HTTP) nos dispositivos dos estudantes, a disseminação de posição utiliza conexões persistentes \textit{Server-Sent Events} (SSE) sobre o servidor assíncrono Uvicorn/FastAPI. A verificação funcional do barramento de eventos (\texttt{test\_sse.py}) confirmou a entrega imediata de notificações nos canais \textit{pub/sub} em memória (\texttt{status}, \texttt{telemetry} e \texttt{stop\_report}) para múltiplos clientes inscritos simultaneamente, mantendo isolamento contra filas lentas por descarte não-bloqueante.
 
-\subsection{Avaliação de Resiliência Store-and-Forward sob Desconexão}
-Para validar o comportamento do sistema durante a travessia das áreas de sombra da rede \textit{eduroam}, executou-se a simulação controlada do itinerário Campus I $\leftrightarrow$ CI Mangabeira com interrupção deliberada de conectividade Wi-Fi durante o percurso urbano intermediário (duração de 18 minutos).
-Os resultados demonstraram que:
+\subsection{Avaliação de Resiliência Store-and-Forward e Ingestão em Lote}
+A tolerância a desconexões entre as áreas de cobertura \textit{eduroam} foi validada por meio da implementação nativa e dos testes automatizados do endpoint de ingestão em lote (\texttt{POST /api/v1/telemetry/collaborative/batch}):
 \begin{enumerate}
-    \item O buffer circular veicular reteve a totalidade dos 310 pontos amostrados ($f_s = 0,28\text{~Hz}$);
-    \item A memória persistente local consumiu menos de $45\text{~kB}$ de armazenamento;
-    \item Ao restabelecer a conexão com a antena \textit{eduroam} do CI Mangabeira, o lote integral de 310 pontos foi transmitido ao endpoint \texttt{/batch} em uma única requisição HTTP POST assíncrona com tempo de processamento de $112\text{~ms}$;
-    \item A rota histórica foi reconstruída no mapa com fidelidade métrica absoluta, sem perda de waypoints ou inversão de sentido.
+    \item No cliente embarcado Android (\texttt{LocationService.java}), os pontos coletados sem conectividade são persistidos localmente em \texttt{SharedPreferences} (\texttt{offline\_queue}) com capacidade configurada de até 400 registros;
+    \item No backend FastAPI, o modelo \texttt{CollaborativeBatchIn} aceita lotes de até 500 pontos por requisição e o método \texttt{add\_batch} realiza a ordenação cronológica estrita por \texttt{client\_timestamp};
+    \item Os testes automatizados em \texttt{test\_tracker.py} e \texttt{test\_collaborative.py} comprovaram a aceitação integral dos lotes, a filtragem de pontos inválidos ou fora do corredor viário de 250~m e a preservação da ordem temporal sem inversão de trajeto.
 \end{enumerate}
 
-\subsection{Campanha de Validação em Campo Real}
-A validação empírica em malha viária real envolveu trajetos realizados com o rastreador de telemetria contínua sob o aplicativo Android nativo (\textit{LocBUS Tracker}) e a versão Web PWA.
+\subsection{Validação Funcional das Interfaces e Simulação Controlada}
+A validação funcional das interfaces e do fluxo ponta a ponta foi conduzida em ambiente controlado utilizando o simulador integrado de itinerário (31 \textit{waypoints} principais sobre traçado OSRM de 855 vértices) e o modo de auditoria operacional (\texttt{?demo=1}) nas aplicações \textit{LocBUS Passenger} e \textit{LocBUS Tracker}.
 
 \begin{figure}[!t]
 \centering
@@ -372,15 +363,23 @@ A validação empírica em malha viária real envolveu trajetos realizados com o
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\columnwidth]{fig3_validacao_campo.png}
-\caption{Evidência instrumental de validação de campo real da telemetria contínua: monitor de precisão métrica, velocidade instantânea, coordenadas georreferenciadas e contagem ininterrupta de pontos transmitidos.}
+\caption{Interface embarcada (\textit{LocBUS Tracker}) em modo de demonstração operacional: velocímetro digital, monitoramento de enlace \textit{eduroam}, status do buffer \textit{Store-and-Forward} e contagem de pontos.}
 \label{fig_campo}
 \end{figure}
 
-Conforme ilustrado nas Figs.~\ref{fig_transit} e \ref{fig_campo}, o sistema demonstrou:
+Conforme ilustrado nas Figs.~\ref{fig_transit} e \ref{fig_campo}, a avaliação funcional confirmou:
 \begin{itemize}
-    \item \textbf{Precisão métrica do receptor}: Erro instrumental médio de $\pm 4,8\text{~m}$ em céu aberto e $\pm 9,2\text{~m}$ sob copas de árvores do campus, perfeitamente contido no corredor viário de 250~m;
-    \item \textbf{Fidelidade viária OSRM}: Os 855 pontos do traçado eliminaram cortes artificiais em edifícios que ocorriam quando utilizava-se interpolação euclidiana direta;
-    \item \textbf{Eficiência energética}: A adoção de \textit{throttling} de amostragem em $\Delta t = 3,5\text{~s}$ e \textit{Wake Lock} restrito resultou em consumo de bateria de apenas 3,8\% por hora de operação contínua em smartphone Android comercial de média gama.
+    \item \textbf{Fidelidade viária OSRM}: Os 855 pontos do traçado eliminaram cortes artificiais em edifícios que ocorriam quando utilizava-se interpolação euclidiana direta, mantendo o veículo aderido ao corredor viário de 250~m;
+    \item \textbf{Operação contínua do Tracker}: O aplicativo nativo manteve o painel ativo em modo \textit{kiosk}, exibindo métricas de qualidade de rede Wi-Fi (\textit{SSID}, \textit{RSSI}) e fila de retenção offline em tempo real;
+    \item \textbf{Observação sobre validação em campo}: Os ensaios piloto em operação real a bordo da frota oficial da UFPB não foram realizados nesta etapa da PoC, estando condicionados à autorização e homologação institucional junto à SULT.
+\end{itemize}
+
+\subsection{Avaliação Pós-FEE, Feedbacks e Consolidação de Melhorias}
+Após a apresentação do projeto na Feira de Engenharia e Empreendedorismo (FEE 2026), conduziu-se uma etapa de consolidação técnica a partir dos apontamentos dos avaliadores e da auditoria do sistema:
+\begin{itemize}
+    \item \textbf{Melhorias Incorporadas na Consolidação}: (i) implementação nativa de \textit{Store-and-Forward} em \texttt{SharedPreferences} no \textit{LocationService} Android (até 400 pontos) com descarga automática via \texttt{/batch} e envio de telemetria Wi-Fi em segundo plano; (ii) ordenação cronológica estrita por \texttt{client\_timestamp} na ingestão em lote; (iii) \textit{fallback} automático de renderização cartográfica para OpenStreetMap (\texttt{osmLayer}); (iv) bloqueio de rotas de simulação em produção (\texttt{ENABLE\_SIMULATION=false}, HTTP 403); e (v) unificação de coordenadas do Terminal CCHLA, elevando a suíte para 36/36 testes aprovados;
+    \item \textbf{Análise Crítica — Bot no WhatsApp}: Avaliadores sugeriram a criação de um \textit{chatbot} no WhatsApp para consultas rápidas de ETA e alertas de chegada. A sugestão foi classificada como de alto impacto para acessibilidade discente e incorporada ao \textit{roadmap} da próxima fase (após homologação institucional com a SULT/UFPB), visto que sua operação contínua demanda provisionamento de API oficial ou \textit{gateway} WhatsApp Business externo à PoC;
+    \item \textbf{Análise Crítica — Integração LoRa Embarcada}: Sugeriu-se acoplar um módulo de radiofrequência LoRa ao dispositivo do ônibus para eliminar qualquer perda de sinal em tempo real fora da cobertura \textit{eduroam}. Embora tecnicamente promissora para redundância, a proposta não foi incorporada à PoC atual por contrariar o requisito \textbf{RNF03} (custo adicional nulo de hardware) — exigindo transceptores embarcados e \textit{gateways} receptores nos campi — além das limitações de vazão e \textit{duty cycle} do LoRa frente ao protocolo \textit{Store-and-Forward} já validado. Fica registrada como extensão arquitetural futura em cenário híbrido.
 \end{itemize}
 
 % -------------------------------------------------------------------------
@@ -389,11 +388,11 @@ Conforme ilustrado nas Figs.~\ref{fig_transit} e \ref{fig_campo}, o sistema demo
 \section{Considerações Finais e Trabalhos Futuros}
 Este artigo apresentou a concepção, o detalhamento algorítmico e a validação experimental do \textbf{LocBUS}, uma arquitetura computacional para telemetria e rastreamento veicular colaborativo voltada ao transporte universitário intercampi. 
 
-Ao aliar a autenticação de proximidade via Bluetooth Low Energy (BLE), a aplicação embarcada com \textit{Foreground Service} nativo, o algoritmo de \textit{geofencing} segmentado por projeção ortogonal e a tolerância a desconexões via \textit{Store-and-Forward} na rede institucional \textit{eduroam}, a solução rompe a barreira econômica dos sistemas AVL tradicionais, garantindo custo operacional recorrente nulo de conectividade.
+Ao aliar o aplicativo embarcado \textit{LocBUS Tracker} com \textit{Foreground Service} nativo, o \textit{crowdsourcing} via PWA, o algoritmo de \textit{geofencing} segmentado por projeção ortogonal e a tolerância a desconexões via \textit{Store-and-Forward} na rede institucional \textit{eduroam}, a solução rompe a barreira econômica dos sistemas AVL tradicionais, garantindo custo operacional recorrente nulo de conectividade.
 
-Os resultados experimentais atestados por 33 testes automatizados com 100\% de aprovação, somados a ensaios de campo com latência inferior a 280~ms e capacidade de recuperação total de dados após desconexão, comprovam a maturidade da engenharia desenvolvida.
+Os resultados experimentais atestados por 36 testes automatizados com 100\% de aprovação, somados às simulações controladas de rota OSRM e recuperação total de dados em lote após desconexão, comprovam a maturidade da prova de conceito desenvolvida.
 
-Como trabalhos futuros, planeja-se: (i) a expansão da malha georreferenciada para os demais campi da UFPB (Campus II em Areia, Campus III em Bananeiras e Campus IV no Litoral Norte); (ii) a incorporação de modelos preditivos de aprendizado de máquina para previsão de ETA considerando padrões de congestionamento históricos; e (iii) a integração de sensores de lotação óptica baseados em visão computacional embarcada de baixo custo (ESP32-CAM) no interior do ônibus.
+Como trabalhos futuros, planeja-se: (i) a condução de \textbf{testes piloto em campo real} a bordo da frota oficial da UFPB mediante homologação com a SULT; (ii) a integração de um \textbf{bot no WhatsApp} para consulta direta de previsões de chegada e alertas nas paradas; (iii) o estudo de acoplamento opcional de \textbf{enlaces LoRa} junto ao dispositivo embarcado para redundância de telemetria em zonas de sombra prolongadas; e (iv) a expansão da malha georreferenciada para os demais campi da UFPB com modelos preditivos de ETA.
 
 % -------------------------------------------------------------------------
 % REFERÊNCIAS BIBLIOGRÁFICAS
@@ -423,23 +422,11 @@ K.~Fall and S.~Farrell, ``DTN: An Architectural Retrospective,'' \textit{IEEE Jo
 \bibitem{ref_vanet_dtn}
 J.~Hao, Y.~Zhang, and B.~Guo, ``Store-Carry-Forward Routing in Delay-Tolerant Vehicular Networks: Performance and Bounds,'' \textit{IEEE Transactions on Vehicular Technology}, vol.~70, no.~4, pp.~3789--3801, 2021.
 
-\bibitem{ref_ble_iot}
-C.~Gomez, J.~Oller, and J.~Paradells, ``Overview and Evaluation of Bluetooth Low Energy: An Emerging Technology for the Internet of Things,'' \textit{Sensors}, vol.~12, no.~9, pp.~11734--11753, 2022.
-
-\bibitem{ref_fastapi_sse}
-S.~Ramirez, \textit{FastAPI: Modern Python Web Development}. O'Reilly Media, 2023.
-
-\bibitem{ref_leaflet_gis}
-V.~Agafonkin, ``Leaflet: an open-source JavaScript library for mobile-friendly interactive maps,'' \textit{Software available from leafletjs.com}, 2024.
-
 \bibitem{ref_slr_kitchenham}
 B.~Kitchenham and P.~Brereton, ``A systematic review of systematic review process research in software engineering,'' \textit{Information and Software Technology}, vol.~55, no.~12, pp.~2049--2075, 2013.
 
 \bibitem{ref_dsr_hevner}
 A.~R.~Hevner, S.~T.~March, J.~Park, and S.~Ram, ``Design science in information systems research,'' \textit{MIS Quarterly}, vol.~28, no.~1, pp.~75--105, 2004.
-
-\bibitem{ref_lgpd_brazil}
-Brasil, ``Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD),'' \textit{Diário Oficial da União}, 2018.
 
 \end{thebibliography}
 

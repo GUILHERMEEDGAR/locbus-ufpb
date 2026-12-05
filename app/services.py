@@ -4,8 +4,10 @@ Serviços e regras de negócio do LocBUS e processamento de telemetria colaborat
 from datetime import datetime, timezone
 import math
 import csv
+import logging
 from typing import List, Optional
 from app.config import settings
+from app.database import telemetry_repo
 from app.domain import (
     StatusLocBUS,
     CollaborativeIn,
@@ -116,7 +118,7 @@ class CollaborativeBuffer:
     def __init__(self):
         self._points: List[CollaborativePoint] = []
         
-    def add_point(self, data: CollaborativeIn) -> tuple[bool, str]:
+    def add_point(self, data: CollaborativeIn, source: Optional[str] = None) -> tuple[bool, str]:
         # 1. Filtro de precisão (acurácia)
         if data.accuracy > settings.COLLABORATIVE_MIN_ACCURACY_METERS:
             return False, f"Acurácia insuficiente ({data.accuracy:.1f}m > {settings.COLLABORATIVE_MIN_ACCURACY_METERS}m)."
@@ -162,6 +164,45 @@ class CollaborativeBuffer:
         )
         self._points.append(point)
         self._clean_expired(now)
+
+        # Persistência leve em SQLite para histórico e estimativa sem sinal (LGPD: sem dados pessoais)
+        try:
+            event_dt = data.client_timestamp or now
+            if event_dt.tzinfo is None:
+                event_dt = event_dt.replace(tzinfo=timezone.utc)
+            else:
+                event_dt = event_dt.astimezone(timezone.utc)
+            local_dt = event_dt.astimezone()
+
+            dist_cchla = haversine_km(data.latitude, data.longitude, settings.PONTO_CCHLA[0], settings.PONTO_CCHLA[1])
+            dist_ci = haversine_km(data.latitude, data.longitude, settings.PONTO_CI[0], settings.PONTO_CI[1])
+            if dist_ci < 0.35:
+                sentido_ponto = "CCHLA"
+            elif dist_cchla < 0.35:
+                sentido_ponto = "CI"
+            else:
+                sentido_ponto = _direcao_atual_circular
+
+            progress_km = project_onto_route_km(data.latitude, data.longitude, sentido_ponto)
+            inferred_source = source or ("tracker" if data.wifi_ssid else "colaborativo")
+            telemetry_repo.save_point(
+                recorded_at=event_dt.isoformat(),
+                latitude=data.latitude,
+                longitude=data.longitude,
+                accuracy=data.accuracy,
+                speed_kmh=data.speed,
+                heading=data.heading,
+                sentido=sentido_ponto,
+                route_progress_km=progress_km,
+                hour_bucket=local_dt.hour,
+                weekday=local_dt.weekday(),
+                source=inferred_source,
+                wifi_ssid=data.wifi_ssid,
+                wifi_rssi=data.wifi_rssi,
+            )
+        except Exception as exc:
+            logging.getLogger("locbus.services").warning("Falha ao persistir telemetria no SQLite: %s", exc)
+
         return True, "Posição colaborativa registrada com sucesso."
 
     def add_batch(self, points: List[CollaborativeIn]) -> tuple[int, int, str]:
@@ -181,7 +222,7 @@ class CollaborativeBuffer:
         ordered_points = [pt for _, pt in sorted(enumerate(points), key=_sort_key)]
         accepted = 0
         for pt in ordered_points:
-            ok, _ = self.add_point(pt)
+            ok, _ = self.add_point(pt, source="batch")
             if ok:
                 accepted += 1
         return len(points), accepted, f"Buffer Eduroam: {accepted}/{len(points)} pontos válidos descarregados."
@@ -375,6 +416,77 @@ PARADAS_OFICIAIS = [
 ]
 
 
+def _ordered_stops(sentido: str) -> list[dict]:
+    return PARADAS_OFICIAIS if sentido == "CI" else list(reversed(PARADAS_OFICIAIS))
+
+
+def _cumulative_stop_distances(stops: list[dict]) -> list[float]:
+    dists = [0.0]
+    for i in range(len(stops) - 1):
+        seg = haversine_km(stops[i]["lat"], stops[i]["lon"], stops[i + 1]["lat"], stops[i + 1]["lon"])
+        dists.append(dists[-1] + seg)
+    return dists
+
+
+def get_route_total_km() -> float:
+    """Retorna a extensão total aproximada da rota oficial entre terminais em km."""
+    return _cumulative_stop_distances(PARADAS_OFICIAIS)[-1]
+
+
+def project_onto_route_km(lat: float, lon: float, sentido: str) -> float:
+    """Projeta uma coordenada (lat, lon) sobre o eixo da rota e retorna a distância percorrida em km."""
+    stops = _ordered_stops(sentido)
+    cum_dists = _cumulative_stop_distances(stops)
+    best_dist_to_seg = float("inf")
+    best_progress_km = 0.0
+
+    for i in range(len(stops) - 1):
+        lat1, lon1 = stops[i]["lat"], stops[i]["lon"]
+        lat2, lon2 = stops[i + 1]["lat"], stops[i + 1]["lon"]
+        mean_lat_rad = math.radians((lat1 + lat2 + lat) / 3.0)
+        scale_y = 111.139
+        scale_x = 111.139 * math.cos(mean_lat_rad)
+        dx = (lon2 - lon1) * scale_x
+        dy = (lat2 - lat1) * scale_y
+        seg_len_sq = dx * dx + dy * dy
+
+        if seg_len_sq < 1e-9:
+            t = 0.0
+        else:
+            px = (lon - lon1) * scale_x
+            py = (lat - lat1) * scale_y
+            t = max(0.0, min(1.0, (px * dx + py * dy) / seg_len_sq))
+
+        proj_lat = lat1 + t * (lat2 - lat1)
+        proj_lon = lon1 + t * (lon2 - lon1)
+        d = haversine_km(lat, lon, proj_lat, proj_lon)
+        if d < best_dist_to_seg:
+            best_dist_to_seg = d
+            seg_km = cum_dists[i + 1] - cum_dists[i]
+            best_progress_km = cum_dists[i] + t * seg_km
+
+    return round(best_progress_km, 4)
+
+
+def interpolate_along_route(distance_km: float, sentido: str) -> tuple[float, float]:
+    """Interpola coordenadas (lat, lon) ao longo das paradas oficiais para uma distância em km."""
+    stops = _ordered_stops(sentido)
+    cum_dists = _cumulative_stop_distances(stops)
+    total_km = cum_dists[-1]
+    d = max(0.0, min(distance_km, total_km))
+
+    for i in range(len(stops) - 1):
+        if d <= cum_dists[i + 1] or i == len(stops) - 2:
+            seg_len = cum_dists[i + 1] - cum_dists[i]
+            frac = (d - cum_dists[i]) / seg_len if seg_len > 1e-9 else 0.0
+            frac = max(0.0, min(1.0, frac))
+            lat = stops[i]["lat"] + frac * (stops[i + 1]["lat"] - stops[i]["lat"])
+            lon = stops[i]["lon"] + frac * (stops[i + 1]["lon"] - stops[i]["lon"])
+            return round(lat, 6), round(lon, 6)
+
+    return stops[-1]["lat"], stops[-1]["lon"]
+
+
 def identificar_proxima_parada(lat: float, lon: float, sentido: str) -> tuple[str, int]:
     """
     Identifica a próxima parada física do ônibus e calcula o progresso percentual (0 a 100%) da rota.
@@ -468,7 +580,155 @@ def calcular_status_geral() -> StatusLocBUS:
             progresso_percentual=progresso
         )
     
-    # Fallback padrão (quando não há passageiros transmitindo na zona cega)
+    # Sem sinal ao vivo: aciona motor de estimativa por histórico persistido e grade
+    return estimar_status_sem_sinal(collab_dump=collab.model_dump())
+
+
+def estimar_status_sem_sinal(
+    now_utc: Optional[datetime] = None,
+    now_local: Optional[datetime] = None,
+    collab_dump: Optional[dict] = None,
+) -> StatusLocBUS:
+    """
+    Estima posição, próxima parada e ETA quando não há sinal ao vivo no buffer RAM:
+      - Nível 1: Dead Reckoning a partir do último ponto salvo no SQLite + velocidade média histórica.
+      - Nível 2: Cruzamento da grade horária oficial com a velocidade média histórica aprendida.
+      - Nível 3: Fallback teórico padrão fora da janela de viagens.
+    """
+    now_utc = now_utc or datetime.now(timezone.utc)
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    else:
+        now_utc = now_utc.astimezone(timezone.utc)
+
+    now_local = now_local or datetime.now()
+    now_str = now_local.strftime("%H:%M:%S")
+    if collab_dump is None:
+        collab_dump = collaborative_buffer.get_consolidated_status().model_dump()
+
+    total_km = get_route_total_km()
+
+    # --- NÍVEL 1: Dead Reckoning com último sinal salvo no SQLite ---
+    try:
+        last_pt = telemetry_repo.get_last_point()
+    except Exception:
+        last_pt = None
+
+    if last_pt and last_pt.get("recorded_at"):
+        try:
+            last_dt = datetime.fromisoformat(last_pt["recorded_at"])
+            if last_dt.tzinfo is None:
+                last_dt = last_dt.replace(tzinfo=timezone.utc)
+            else:
+                last_dt = last_dt.astimezone(timezone.utc)
+            age_min = (now_utc - last_dt).total_seconds() / 60.0
+        except Exception:
+            age_min = -1.0
+
+        if 0.0 <= age_min <= settings.ESTIMATION_MAX_DEAD_RECKONING_MINUTES:
+            sentido = last_pt["sentido"] if last_pt.get("sentido") in ("CI", "CCHLA") else "CI"
+            origem = "CCHLA" if sentido == "CI" else "CI"
+            destino = sentido
+            avg_speed, samples = telemetry_repo.get_average_speed_kmh(sentido, now_local.hour)
+            est_dist_km = float(last_pt.get("route_progress_km") or 0.0) + avg_speed * (age_min / 60.0)
+
+            if est_dist_km >= total_km:
+                term_lat, term_lon = settings.PONTO_CI if destino == "CI" else settings.PONTO_CCHLA
+                return StatusLocBUS(
+                    origem=origem,
+                    destino=destino,
+                    estado="AGUARDANDO",
+                    centro_atual=f"Terminal {destino} - Chegada estimada sem sinal",
+                    eta_minutos="Chegada estimada",
+                    confiabilidade=f"Estimativa por Histórico (último sinal há {int(round(age_min))} min • {avg_speed:.0f} km/h)",
+                    modo_rastreamento="ESTIMADO",
+                    ultima_atualizacao=now_str,
+                    detalhes_colaboracao=collab_dump,
+                    proxima_parada=f"Terminal {destino}",
+                    progresso_percentual=100,
+                    estimativa={
+                        "latitude": term_lat,
+                        "longitude": term_lon,
+                        "metodo": "dead_reckoning_historico",
+                        "ultimo_sinal_minutos": round(age_min, 1),
+                        "velocidade_media_kmh": avg_speed,
+                        "amostras_historicas": samples,
+                    },
+                )
+
+            est_lat, est_lon = interpolate_along_route(est_dist_km, sentido)
+            dist_rest = max(0.0, total_km - est_dist_km)
+            eta_min = max(1, int(round((dist_rest / avg_speed) * 60)))
+            proxima, progresso = identificar_proxima_parada(est_lat, est_lon, destino)
+            return StatusLocBUS(
+                origem=origem,
+                destino=destino,
+                estado="EM_ROTA",
+                centro_atual=f"Estimado sentido {destino} (~{dist_rest:.1f} km restantes)",
+                eta_minutos=f"~{eta_min} min",
+                confiabilidade=f"Estimativa por Histórico (último sinal há {int(round(age_min))} min • {avg_speed:.0f} km/h)",
+                modo_rastreamento="ESTIMADO",
+                ultima_atualizacao=now_str,
+                detalhes_colaboracao=collab_dump,
+                proxima_parada=proxima,
+                progresso_percentual=progresso,
+                estimativa={
+                    "latitude": est_lat,
+                    "longitude": est_lon,
+                    "metodo": "dead_reckoning_historico",
+                    "ultimo_sinal_minutos": round(age_min, 1),
+                    "velocidade_media_kmh": avg_speed,
+                    "amostras_historicas": samples,
+                },
+            )
+
+    # --- NÍVEL 2: Grade Horária Oficial + Velocidade Média Histórica ---
+    itinerario = obter_itinerario_oficial()
+    horarios = []
+    for turno in ("manha", "tarde", "noite"):
+        horarios.extend(itinerario.get("horarios", {}).get(turno, []))
+
+    for trip in horarios:
+        try:
+            hh, mm = map(int, trip["saida"].split(":"))
+            dep_dt = now_local.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        except Exception:
+            continue
+        destino = trip["destino"]
+        origem = trip["origem"]
+        avg_speed, samples = telemetry_repo.get_average_speed_kmh(destino, now_local.hour)
+        expected_duration_min = (total_km / avg_speed) * 60.0
+        elapsed_min = (now_local - dep_dt).total_seconds() / 60.0
+
+        if 0.0 <= elapsed_min <= expected_duration_min:
+            est_dist_km = min(total_km, avg_speed * (elapsed_min / 60.0))
+            est_lat, est_lon = interpolate_along_route(est_dist_km, destino)
+            dist_rest = max(0.0, total_km - est_dist_km)
+            eta_min = max(1, int(round((dist_rest / avg_speed) * 60)))
+            proxima, progresso = identificar_proxima_parada(est_lat, est_lon, destino)
+            return StatusLocBUS(
+                origem=origem,
+                destino=destino,
+                estado="EM_ROTA",
+                centro_atual=f"Estimativa por grade ({trip['saida']}) sentido {destino}",
+                eta_minutos=f"~{eta_min} min",
+                confiabilidade=f"Estimativa por Grade + Histórico ({avg_speed:.0f} km/h • sem sinal ao vivo)",
+                modo_rastreamento="ESTIMADO",
+                ultima_atualizacao=now_str,
+                detalhes_colaboracao=collab_dump,
+                proxima_parada=proxima,
+                progresso_percentual=progresso,
+                estimativa={
+                    "latitude": est_lat,
+                    "longitude": est_lon,
+                    "metodo": "grade_horaria_historica",
+                    "saida_programada": trip["saida"],
+                    "velocidade_media_kmh": avg_speed,
+                    "amostras_historicas": samples,
+                },
+            )
+
+    # --- NÍVEL 3: Fallback teórico padrão fora da janela ---
     return StatusLocBUS(
         origem="CCHLA",
         destino="CI",
@@ -478,9 +738,10 @@ def calcular_status_geral() -> StatusLocBUS:
         confiabilidade="Média (Estimativa Baseada em Tabela)",
         modo_rastreamento="ESTIMADO",
         ultima_atualizacao=now_str,
-        detalhes_colaboracao=collab.model_dump(),
+        detalhes_colaboracao=collab_dump,
         proxima_parada="Praça da Paz (Bancários)",
-        progresso_percentual=45
+        progresso_percentual=45,
+        estimativa={"metodo": "tabela_padrao"},
     )
 
 
